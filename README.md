@@ -1,5 +1,5 @@
 # Forest of Life — a hexagonal Game of Life
-![alt text](FOL_Demo_Anim.webp)
+![Animated Webp Simulation Demo at 2 FPS](FOL_Demo_Anim.webp)
 
 A Conway's-Game-of-Life-style forest simulation on a **hexagonal grid**, written in
 Python with **pygame**. Each hexagonal tile is `grass`, `tree`, `dead tree`, `fire`
