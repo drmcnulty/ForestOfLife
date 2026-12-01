@@ -52,7 +52,7 @@ RULES_TEXT = (
     "Any tile may also catch fire spontaneously.",
 )
 
-WINDOW_TITLE = "Forest of Life \u2014 a hexagonal Game of Life"
+WINDOW_TITLE = "ForestOfLife"
 
 #: Space left on the desktop for the window frame, title bar and task bar when
 #: deciding how large the window may be.
@@ -487,7 +487,7 @@ class App:
         pygame.display.flip()
 
     def _draw_setup(self) -> None:
-        draw_text(self.screen, "Forest of Life", self.fonts.huge, Palette.TEXT, midtop=(SCREEN_W // 2, 22))
+        draw_text(self.screen, "ForestOfLife", self.fonts.huge, Palette.TEXT, midtop=(SCREEN_W // 2, 22))
         draw_text(
             self.screen,
             "A Conway-style forest simulation on a hexagonal grid",

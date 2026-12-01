@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Installs the game's dependencies and starts Forest of Life.
+    Installs the game's dependencies and starts ForestOfLife.
 
 .DESCRIPTION
     Runs `uv sync` in this folder and then `uv run main.py`.
@@ -48,7 +48,7 @@ if ($LASTEXITCODE -ne 0) {
     Stop-WithError "uv sync failed with exit code $LASTEXITCODE." $LASTEXITCODE
 }
 
-Write-Host 'Starting Forest of Life - close the game window to stop.' -ForegroundColor Green
+Write-Host 'Starting ForestOfLife - close the game window to stop.' -ForegroundColor Green
 & $uv.Source run main.py
 $code = $LASTEXITCODE
 if ($code -ne 0) {

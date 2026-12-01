@@ -1,4 +1,4 @@
-# Forest of Life — a hexagonal Game of Life
+# ForestOfLife
 ![Animated Webp Simulation Demo at 2 FPS](FOL_Demo_Anim.webp)
 
 A Conway's-Game-of-Life-style forest simulation on a **hexagonal grid**, written in
@@ -12,7 +12,7 @@ number of turns that have passed.
 
    ```powershell
    git clone <repository-url>
-   cd ai_game_o_life_experiment
+   cd ForestOfLife
    ```
 
 2. **On Windows**, double-click `run_game.cmd` (or run it from a terminal) to

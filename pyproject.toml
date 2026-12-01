@@ -1,7 +1,7 @@
 [project]
-name = "hexagonal-forest-of-life"
+name = "forestoflife"
 version = "0.1.0"
-description = "Conway's Game of Life style forest simulation on a hexagonal grid, built with pygame."
+description = "ForestOfLife - a Conway's Game of Life style forest simulation on a hexagonal grid, built with pygame."
 requires-python = ">=3.10"
 dependencies = [
     "pygame>=2.6",
