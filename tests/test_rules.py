@@ -340,48 +340,52 @@ def test_single_tile_grid_and_degenerate_slider() -> None:
 
 
 def test_large_grid_renders() -> None:
-    """The largest grid the slider offers (50 rings, 7651 tiles) still fits and draws."""
+    """The largest grid the slider offers (200 rings, 120 601 tiles) still fits and draws."""
     from game.config import MAX_RADIUS
+    from game.hexgrid import hexagon_cell_count
     from game.renderer import HexRenderer
 
     sim = Simulation(MAX_RADIUS, 120, 20, 99, 0.02, seed=7)
-    assert sim.tile_count == 7651
+    assert sim.tile_count == hexagon_cell_count(MAX_RADIUS) == 120601
     renderer = HexRenderer()
     surface = pygame.Surface((1120, 580))
     area = surface.get_rect()
     size = renderer.fit_size(sim.radius, area)
-    assert size >= 2.0, size
+    assert size > 0.0, size
+    # Even at 200 rings the whole grid must fit inside the drawing area.
+    assert size * math.sqrt(3.0) * (2 * MAX_RADIUS + 1) <= area.width, size
+    assert size * (3 * MAX_RADIUS + 1) <= area.height, size
     renderer.draw_grid(surface, sim, size, area.center, None, sim.lifespan, sim.dead_lifespan)
     for _ in range(10):
         sim.step()
 
 
-def test_tile_count_slider_offers_fifty_rings() -> None:
-    """The tile-count slider runs up to 50 rings and the preview still fits its panel."""
+def test_tile_count_slider_offers_two_hundred_rings() -> None:
+    """The tile-count slider runs up to 200 rings and the preview still fits its panel."""
     from game.app import App
     from game.config import MAX_RADIUS
     from game.hexgrid import hexagon_cell_count
     from game.renderer import HexRenderer
 
-    assert MAX_RADIUS == 50
-    assert hexagon_cell_count(MAX_RADIUS) == 7651
+    assert MAX_RADIUS == 200
+    assert hexagon_cell_count(MAX_RADIUS) == 120601
 
     pygame.init()
     app = App()
     assert app.tile_values == [hexagon_cell_count(r) for r in range(MAX_RADIUS + 1)]
     app.tile_slider.set_value(app.tile_values[-1])
     assert app.radius == MAX_RADIUS
-    assert app.tile_count == 7651
-    assert app.tree_slider.maximum == 7651
+    assert app.tile_count == 120601
+    assert app.tree_slider.maximum == 120601
 
     # The preview of the largest grid must stay inside the preview area, which is
     # why it is allowed to shrink below the usual minimum hex size.
-    size = HexRenderer().fit_size(app.preview_sim.radius, app.preview_area, min_size=1.0)
+    size = HexRenderer().fit_size(app.preview_sim.radius, app.preview_area, min_size=0.2)
     width = size * math.sqrt(3.0) * (2 * MAX_RADIUS + 1)
     height = size * (3 * MAX_RADIUS + 1)
     assert width <= app.preview_area.width, width
     assert height <= app.preview_area.height, height
-    app._draw()  # draws the 7651-tile preview
+    app._draw()  # draws the 120 601-tile preview
     pygame.quit()
 
 

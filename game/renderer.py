@@ -28,7 +28,7 @@ class HexRenderer:
     def _corner_offsets(self, size: float) -> list[tuple[int, int]]:
         """Corner offsets for a hex of ``size``, cached per size.
 
-        The largest grid the tile-count slider offers is 7651 tiles, and every
+        The largest grid the tile-count slider offers is 120 601 tiles, and every
         one of them needs the same six corners; recomputing that trigonometry
         per tile costs more than the drawing itself, so it is done once.
         """
@@ -51,7 +51,7 @@ class HexRenderer:
     # ------------------------------------------------------------------ #
     @staticmethod
     def fit_size(
-        radius: int, area: pygame.Rect, max_size: float = 90.0, min_size: float = 2.0
+        radius: int, area: pygame.Rect, max_size: float = 90.0, min_size: float = 0.5
     ) -> float:
         """Largest hex size that still fits the grid inside ``area``.
 

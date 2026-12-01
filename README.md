@@ -58,7 +58,7 @@ Six sliders, then **Start**:
 
 | Slider | Range | Notes |
 | --- | --- | --- |
-| Tile count | 1, 7, 19, 37, 61, 91, … up to **7 651** (50 rings) | A hexagon of *r* rings around the centre always holds `3·r·(r+1)+1` tiles — that is the only tile count that tessellates outwards from a centre. A live preview of the chosen grid is drawn on the right; at large ring counts the preview hexes shrink to plain coloured cells so the whole grid still fits its panel. |
+| Tile count | 1, 7, 19, 37, 61, 91, … up to **120 601** (200 rings) | A hexagon of *r* rings around the centre always holds `3·r·(r+1)+1` tiles — that is the only tile count that tessellates outwards from a centre. A live preview of the chosen grid is drawn on the right; at large ring counts the preview hexes shrink to plain coloured cells so the whole grid still fits its panel. |
 | Initial number of trees | 1 … tile count | Randomly placed trees; the maximum follows the tile count. |
 | Tree lifespan | 2 … 60 turns | A tree becomes a dead tree once it has been alive this long. |
 | Dead tree lifespan | 2 … 60 turns | A dead tree decomposes back into grass once it has been dead this long. |

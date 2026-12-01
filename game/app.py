@@ -325,7 +325,7 @@ class App:
         """
         self.preview_sim = Simulation(self.radius, 0, 999, 999, 0.0)
         self.preview_size = self.renderer.fit_size(
-            self.preview_sim.radius, self.preview_area, min_size=1.0
+            self.preview_sim.radius, self.preview_area, min_size=0.2
         )
         self.preview_cache = pygame.Surface(self.preview_area.size)
         self.preview_cache.fill(Palette.PANEL)

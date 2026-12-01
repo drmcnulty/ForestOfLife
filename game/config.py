@@ -39,8 +39,8 @@ SCREEN_W = 1120
 SCREEN_H = 760
 FPS = 60
 
-#: Largest hexagon radius offered by the tile-count slider (7651 tiles).
-MAX_RADIUS = 50
+#: Largest hexagon radius offered by the tile-count slider (120 601 tiles).
+MAX_RADIUS = 200
 
 #: Simulation speed range, expressed in turns per second.
 MIN_TURNS_PER_SECOND = 1.0 / 5.0  # one turn every 5 seconds
