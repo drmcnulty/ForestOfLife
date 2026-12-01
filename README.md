@@ -1,0 +1,145 @@
+# Forest of Life — a hexagonal Game of Life
+
+A Conway's-Game-of-Life-style forest simulation on a **hexagonal grid**, written in
+Python with **pygame**. Each hexagonal tile is `grass`, `tree`, `dead tree`, `fire`
+or `ash`, and every tile changes state according to its six neighbours and the
+number of turns that have passed.
+
+## Running it
+
+The project uses an [astral `uv`](https://docs.astral.sh/uv/) project with a local
+virtual environment (`.venv`) and `pygame` pinned in `pyproject.toml`:
+
+```powershell
+uv sync          # creates .venv and installs pygame
+uv run main.py   # launch the game
+```
+
+### Double-click on Windows
+
+`run_game.cmd` does both of the above in one go — double-click it in Explorer.
+It just calls `run_game.ps1`, which is the script that actually runs `uv sync`
+and then `uv run main.py` from its own folder:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run_game.ps1
+```
+
+Double-clicking the `.ps1` itself usually opens it in an editor rather than
+running it (Windows has no default action for `.ps1`), so the `.cmd` is the file
+to double-click; right-click → *Run with PowerShell* also works. If `uv` is
+missing or `uv sync` fails, the script prints why and waits for Enter so the
+window does not close before you can read it.
+
+## Screens
+
+### Setup screen
+
+Five sliders, then **Start**:
+
+| Slider | Range | Notes |
+| --- | --- | --- |
+| Tile count | 1, 7, 19, 37, 61, 91, … up to **7 651** (50 rings) | A hexagon of *r* rings around the centre always holds `3·r·(r+1)+1` tiles — that is the only tile count that tessellates outwards from a centre. A live preview of the chosen grid is drawn on the right; at large ring counts the preview hexes shrink to plain coloured cells so the whole grid still fits its panel. |
+| Initial number of trees | 1 … tile count | Randomly placed trees; the maximum follows the tile count. |
+| Tree lifespan | 2 … 60 turns | A tree becomes a dead tree once it has been alive this long. |
+| Dead tree lifespan | 2 … 60 turns | A dead tree decomposes back into grass once it has been dead this long. |
+| Fire chance | 0.01 … 1 % in 0.01 % steps (default 0.5 %) | Per tile, per turn, the probability of spontaneously catching fire. |
+
+### Simulation screen
+
+* The grid ticks forward at **1 turn per 2 seconds** by default; the slider at the
+  bottom goes from **1 turn per 5 seconds** to **10 turns per second**
+  (logarithmic).
+* The top bar shows the turn number and a live count of every state; hovering a
+  tile shows its coordinates, state and remaining lifespan.
+* A dark arc drawn around each tree grows as the tree approaches the end of its
+  lifespan; a pale arc around a dead tree grows as it approaches decomposition.
+* **End Simulation** stops the run early; **Pause** (or `Space`) freezes it;
+  `Esc` returns to the setup screen. The run also ends automatically as soon as
+  no living trees remain, and a summary panel then offers **Run Again** or
+  **Back to Setup**.
+
+## Rules
+
+Each turn, first every tile that is not already burning has a `fire_chance`
+probability of catching fire. Then **every** tile decides its next state from the
+grid as it was at the start of the turn, and all of those decisions are applied
+together when the turn ends (so a fire never spreads more than one tile per turn).
+
+| Current state | Becomes | Condition |
+| --- | --- | --- |
+| grass | tree | 1 or more neighbours is a tree |
+| grass | fire | 2 or more neighbours are on fire |
+| tree | dead tree | its age reaches the configured lifespan |
+| tree | fire | 3 or more neighbours are on fire |
+| dead tree | fire | 1 or more neighbours are on fire |
+| dead tree | grass | its age reaches the configured dead-tree lifespan |
+| fire | ash | always, after one turn |
+| ash | grass | always, after one turn |
+
+Grass is deliberately hard to ignite: a single burning neighbour is not enough, so
+open grass does not carry a fire — but a dead tree does, because dead wood catches
+fire from a single burning neighbour. A dead tree that never catches fire rots away
+after its own configured lifespan and the tile becomes grass again.
+
+Regrowth is deliberately easy: `TREE_GROWTH_NEIGHBOURS` is **1**, so a single
+neighbouring tree is enough to seed a grass tile. Together with decomposition that
+means the forest regenerates instead of burning itself out, and only fire (or the
+end of the run) reduces the tree count — which is why the "no living trees left"
+end condition is rarely reached at low fire chances.
+
+Where two rules could apply at once (for example a tree that is both old enough
+to die and surrounded by fire, or a dead tree that is both about to decay and next
+to a fire), the fire rule wins.
+
+## Performance
+
+The largest grid the slider offers — 50 rings, 7 651 tiles — costs about
+**17 ms per turn** to simulate, and stays smooth on screen: the forest is drawn
+into an off-screen surface that is only rebuilt when a turn advances or the
+layout changes, so every other frame is a single blit (the whole UI costs ~8 ms
+per frame at 7 651 tiles, ~120 fps).  The setup screen's grid preview is cached
+the same way and only rebuilt when the tile count changes, which keeps that
+screen at half a millisecond a frame.  Hex corners are computed once per hex size
+instead of once per tile.
+
+Below 7 px per hex the tiles are drawn as flat coloured cells: the tree, dead
+tree, fire and ash icons and the age rings only appear once there is room for
+them, while the 1 px tile outlines are kept all the way down so the honeycomb
+stays readable.  The setup preview is allowed to shrink below the usual 2 px
+floor, so even 50 rings fit inside its panel.
+
+## Layout
+
+```
+main.py                 entry point
+run_game.ps1          uv sync + uv run main.py (Windows launcher script)
+run_game.cmd          double-click wrapper that runs run_game.ps1
+game/config.py          tile states, colours, window + slider ranges
+game/hexgrid.py         axial hex coordinates, hexagon regions, neighbours, pixel <-> hex
+game/simulation.py      the cellular automaton (pure logic, no pygame)
+game/widgets.py         slider and button widgets
+game/renderer.py        hex drawing, per-state icons, hover picking
+game/app.py             screens, timing, HUD, grid render cache, end-of-run overlay
+tests/test_rules.py     rule/geometry checks + headless UI smoke test
+tools/screenshot.py     renders the screens to PNGs without opening a window
+```
+
+## Tests
+
+```powershell
+uv run python tests/test_rules.py
+```
+
+Every transition rule, the hexagon geometry, the synchronous update order, the
+end conditions, the grid render cache and mouse picking are asserted, and the
+whole UI is driven headlessly (setup screen → start → 120 frames → end overlay →
+back to setup).
+
+## Screenshots without a display
+
+```powershell
+uv run python tools/screenshot.py             # default: 91 tiles (5 rings)
+uv run python tools/screenshot.py shots 50    # 7651 tiles (50 rings)
+```
+
