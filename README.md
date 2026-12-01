@@ -6,6 +6,13 @@ Python with **pygame**. Each hexagonal tile is `grass`, `tree`, `dead tree`, `fi
 or `ash`, and every tile changes state according to its six neighbours and the
 number of turns that have passed.
 
+## AI Disclosure
+This simulation was initiated from [initial_prompt.md](initial_prompt.md), which contains the vast majority of human-written content in this repository. I used [Strata](https://github.com/Niko1221/Strata) v0.1.44.1 (dated, I know) to run *qwen3.8-flash-next-iq3_s* locally on a RTX4090 (24GB) with 64GB DDR5 System RAM backing up the experts in VRAM. I organized the project in VSCode, using Kline to connect and run Strata. 
+
+Time-to-MVP was less than the time I spent brushing my teeth while Strata worked. There were a few minor tweaks made after the initial prompt, and my machine BSOD'd once (memory? possibly bad thermal paste job on the CPU?).
+
+My house is heated by firewood in the winter, and it was amusing to heat the house with an agent slop-coding a simulation of a forest fire :-)
+
 ## Installation Instructions
 
 1. Clone the repository:
