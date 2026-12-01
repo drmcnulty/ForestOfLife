@@ -20,7 +20,8 @@ class Tile:
 
     ``age`` counts the number of turns the tile has spent in its current
     state; for trees it is compared against the configured lifespan, for dead
-    trees against the configured dead lifespan.
+    trees against the configured dead lifespan, and for ash against the
+    configured ash lifespan.
     """
 
     state: TileState = TileState.GRASS
@@ -33,14 +34,14 @@ class Simulation:
     Transition rules (evaluated simultaneously for every tile, using the
     grid state at the *start* of the turn):
 
-    * grass     -> tree      if >= 1 neighbour is a tree
+    * grass     -> tree      if >= 2 neighbours are trees
     * grass     -> fire      if >= 2 neighbours are on fire
     * tree      -> dead tree once its age reaches the configured lifespan
     * tree      -> fire      if >= 3 neighbours are on fire
     * dead tree -> fire      if >= 1 neighbour is on fire
     * dead tree -> grass     once its age reaches the configured dead lifespan
     * fire      -> ash
-    * ash       -> grass
+    * ash       -> grass     once its age reaches the configured ash lifespan
 
     In addition, before the transitions are evaluated, every tile that is not
     already burning has a ``fire_chance`` probability of spontaneously
@@ -54,6 +55,7 @@ class Simulation:
         lifespan: int,
         dead_lifespan: int,
         fire_chance: float,
+        ash_lifespan: int = 1,
         seed: int | None = None,
     ) -> None:
         if radius < 0:
@@ -62,6 +64,7 @@ class Simulation:
         self.cells: list[Cell] = hexagon_cells(radius)
         self.lifespan = max(1, int(lifespan))
         self.dead_lifespan = max(1, int(dead_lifespan))
+        self.ash_lifespan = max(1, int(ash_lifespan))
         self.fire_chance = min(max(float(fire_chance), 0.0), 1.0)
         self.rng = random.Random(seed)
         self.turn = 0
@@ -94,11 +97,15 @@ class Simulation:
         """The state ``tile`` will hold at the start of the next turn."""
         state = tile.state
 
-        # Fire and ash always advance on their own schedule.
+        # Fire always advances on its own schedule; ash lingers for its own
+        # configured lifespan before the tile regrows.
         if state is TileState.FIRE:
             return Tile(TileState.ASH, 0)
         if state is TileState.ASH:
-            return Tile(TileState.GRASS, 0)
+            age = tile.age + 1
+            if age >= self.ash_lifespan:
+                return Tile(TileState.GRASS, 0)
+            return Tile(TileState.ASH, age)
 
         counts = self._neighbour_counts(cell)
 

@@ -5,6 +5,25 @@ Python with **pygame**. Each hexagonal tile is `grass`, `tree`, `dead tree`, `fi
 or `ash`, and every tile changes state according to its six neighbours and the
 number of turns that have passed.
 
+## Installation Instructions
+
+1. Clone the repository:
+
+   ```powershell
+   git clone <repository-url>
+   cd ai_game_o_life_experiment
+   ```
+
+2. **On Windows**, double-click `run_game.cmd` (or run it from a terminal) to
+   install the dependencies and launch the game in one step:
+
+   ```powershell
+   .\run_game.cmd
+   ```
+
+   See [Running it](#running-it) below for the manual `uv` commands and other
+   platforms.
+
 ## Running it
 
 The project uses an [astral `uv`](https://docs.astral.sh/uv/) project with a local
@@ -35,7 +54,7 @@ window does not close before you can read it.
 
 ### Setup screen
 
-Five sliders, then **Start**:
+Six sliders, then **Start**:
 
 | Slider | Range | Notes |
 | --- | --- | --- |
@@ -43,6 +62,7 @@ Five sliders, then **Start**:
 | Initial number of trees | 1 … tile count | Randomly placed trees; the maximum follows the tile count. |
 | Tree lifespan | 2 … 60 turns | A tree becomes a dead tree once it has been alive this long. |
 | Dead tree lifespan | 2 … 60 turns | A dead tree decomposes back into grass once it has been dead this long. |
+| Ash lifespan | 1 … 60 turns | Ash left behind by a fire is overgrown by grass once it has lingered this long. |
 | Fire chance | 0.01 … 1 % in 0.01 % steps (default 0.5 %) | Per tile, per turn, the probability of spontaneously catching fire. |
 
 ### Simulation screen
@@ -53,7 +73,8 @@ Five sliders, then **Start**:
 * The top bar shows the turn number and a live count of every state; hovering a
   tile shows its coordinates, state and remaining lifespan.
 * A dark arc drawn around each tree grows as the tree approaches the end of its
-  lifespan; a pale arc around a dead tree grows as it approaches decomposition.
+  lifespan; a pale arc around a dead tree grows as it approaches decomposition,
+  and a pale grey arc around ash grows as it approaches being overgrown.
 * **End Simulation** stops the run early; **Pause** (or `Space`) freezes it;
   `Esc` returns to the setup screen. The run also ends automatically as soon as
   no living trees remain, and a summary panel then offers **Run Again** or
@@ -68,25 +89,27 @@ together when the turn ends (so a fire never spreads more than one tile per turn
 
 | Current state | Becomes | Condition |
 | --- | --- | --- |
-| grass | tree | 1 or more neighbours is a tree |
+| grass | tree | 2 or more neighbours are trees |
 | grass | fire | 2 or more neighbours are on fire |
 | tree | dead tree | its age reaches the configured lifespan |
 | tree | fire | 3 or more neighbours are on fire |
 | dead tree | fire | 1 or more neighbours are on fire |
 | dead tree | grass | its age reaches the configured dead-tree lifespan |
 | fire | ash | always, after one turn |
-| ash | grass | always, after one turn |
+| ash | grass | its age reaches the configured ash lifespan |
 
 Grass is deliberately hard to ignite: a single burning neighbour is not enough, so
 open grass does not carry a fire — but a dead tree does, because dead wood catches
 fire from a single burning neighbour. A dead tree that never catches fire rots away
 after its own configured lifespan and the tile becomes grass again.
 
-Regrowth is deliberately easy: `TREE_GROWTH_NEIGHBOURS` is **1**, so a single
-neighbouring tree is enough to seed a grass tile. Together with decomposition that
-means the forest regenerates instead of burning itself out, and only fire (or the
-end of the run) reduces the tree count — which is why the "no living trees left"
-end condition is rarely reached at low fire chances.
+Regrowth is deliberately conservative: `TREE_GROWTH_NEIGHBOURS` is **2**, so a grass
+tile only sprouts a tree when at least two of its neighbours are already trees. A lone
+tree therefore cannot seed the surrounding grass on its own — new growth needs an
+established stand. Combined with decomposition this lets a healthy forest thicken and
+recover around existing clusters, but a forest reduced to isolated single trees cannot
+regenerate, which is why the "no living trees left" end condition is reachable once
+fire or old age fragments the stand.
 
 Where two rules could apply at once (for example a tree that is both old enough
 to die and surrounded by fire, or a dead tree that is both about to decay and next

@@ -57,6 +57,11 @@ MIN_DEAD_LIFESPAN = 2
 MAX_DEAD_LIFESPAN = 60
 DEFAULT_DEAD_LIFESPAN = 8
 
+#: Range offered by the ash-lifespan slider (in turns).
+MIN_ASH_LIFESPAN = 1
+MAX_ASH_LIFESPAN = 60
+DEFAULT_ASH_LIFESPAN = 3
+
 #: Selectable fire chances, in percent per tile per turn (0.01 % .. 1 %).
 FIRE_CHANCE_VALUES: tuple[float, ...] = tuple(round(0.01 * step, 2) for step in range(1, 101))
 MIN_FIRE_CHANCE = FIRE_CHANCE_VALUES[0]

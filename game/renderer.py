@@ -107,11 +107,14 @@ class HexRenderer:
         hover_cell: Cell | None = None,
         lifespan: int | None = None,
         dead_lifespan: int | None = None,
+        ash_lifespan: int | None = None,
     ) -> None:
         for cell in sim.cells:
             px, py = hex_to_pixel(cell, size)
             center = (origin[0] + px, origin[1] + py)
-            self._draw_tile(surface, cell, center, size, sim.tiles[cell], lifespan, dead_lifespan)
+            self._draw_tile(
+                surface, cell, center, size, sim.tiles[cell], lifespan, dead_lifespan, ash_lifespan
+            )
         if hover_cell is not None and hover_cell in sim.tiles:
             self.draw_hover(surface, hover_cell, size, origin)
 
@@ -137,6 +140,7 @@ class HexRenderer:
         tile: Tile,
         lifespan: int | None,
         dead_lifespan: int | None = None,
+        ash_lifespan: int | None = None,
     ) -> None:
         colors = Palette.TILE[tile.state]
         points = self._hex_points(center, size * 0.98)
@@ -165,6 +169,11 @@ class HexRenderer:
             # A lighter ring showing how close the dead wood is to decomposing.
             self._draw_age_ring(
                 surface, cx, cy, size, tile.age, dead_lifespan, ring_colour=(196, 176, 142)
+            )
+        elif tile.state is TileState.ASH and ash_lifespan:
+            # A pale ring showing how close the ash is to being overgrown.
+            self._draw_age_ring(
+                surface, cx, cy, size, tile.age, ash_lifespan, ring_colour=(176, 176, 180)
             )
 
     # ------------------------------------------------------------------ #

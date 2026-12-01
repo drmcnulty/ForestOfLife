@@ -35,8 +35,11 @@ def make(
     lifespan: int = 99,
     dead_lifespan: int = 99,
     fire_chance: float = 0.0,
+    ash_lifespan: int = 1,
 ) -> Simulation:
-    return Simulation(radius, tree_count, lifespan, dead_lifespan, fire_chance, seed=1)
+    return Simulation(
+        radius, tree_count, lifespan, dead_lifespan, fire_chance, ash_lifespan=ash_lifespan, seed=1
+    )
 
 
 def set_states(sim: Simulation, states: dict[tuple[int, int], TileState]) -> None:
@@ -76,12 +79,17 @@ def test_pixel_round_trip() -> None:
 # --------------------------------------------------------------------------- #
 # Transitions
 # --------------------------------------------------------------------------- #
-def test_grass_grows_from_a_single_tree_neighbour() -> None:
-    """TREE_GROWTH_NEIGHBOURS is 1: one neighbouring tree is enough to seed grass."""
+def test_grass_needs_two_tree_neighbours() -> None:
+    """TREE_GROWTH_NEIGHBOURS is 2: a lone tree cannot seed a grass tile."""
     sim = make()
     set_states(sim, {(1, 0): TileState.TREE})
     sim.step()
-    assert sim.tiles[CENTER].state is TileState.TREE
+    assert sim.tiles[CENTER].state is TileState.GRASS  # one tree neighbour is not enough
+
+    sim = make()
+    set_states(sim, {(1, 0): TileState.TREE, (0, 1): TileState.TREE})
+    sim.step()
+    assert sim.tiles[CENTER].state is TileState.TREE  # two tree neighbours are enough
 
     # With no tree neighbour at all, grass stays grass.
     sim = make()
@@ -111,10 +119,10 @@ def test_tree_lifespan() -> None:
         assert sim.tiles[CENTER].age == turn
     sim.step()
     assert sim.tiles[CENTER].state is TileState.DEAD_TREE
-    # One tree neighbour is enough to seed the surrounding grass, so the forest
-    # regrows around the corpse instead of ending with the first death.
-    assert not sim.ended
-    assert sim.counts()[TileState.TREE] == 6
+    # TREE_GROWTH_NEIGHBOURS is 2, so a lone tree cannot seed the surrounding
+    # grass; once it dies the forest has no living trees left and the run ends.
+    assert sim.ended
+    assert sim.counts()[TileState.TREE] == 0
 
 
 def test_tree_burns_with_three_fire_neighbours() -> None:
@@ -194,6 +202,22 @@ def test_fire_to_ash_to_grass() -> None:
     assert sim.tiles[CENTER].state is TileState.GRASS
 
 
+def test_ash_lifespan() -> None:
+    """Ash lingers for its configured lifespan before the tile regrows to grass."""
+    sim = make(ash_lifespan=4)
+    sim.tiles[CENTER] = Tile(TileState.FIRE, 0)
+    advance(sim)  # fire -> ash
+    assert sim.tiles[CENTER].state is TileState.ASH
+    assert sim.tiles[CENTER].age == 0
+    for turn in range(1, 4):
+        advance(sim)
+        assert sim.tiles[CENTER].state is TileState.ASH, turn
+        assert sim.tiles[CENTER].age == turn, turn
+    advance(sim)
+    assert sim.tiles[CENTER].state is TileState.GRASS
+    assert sim.tiles[CENTER].age == 0
+
+
 def test_spontaneous_ignition_chance_one() -> None:
     sim = make(radius=2, fire_chance=1.0)
     sim.step()
@@ -254,13 +278,16 @@ def test_fire_chance_range() -> None:
 def test_setup_defaults_match_config() -> None:
     from game.app import App
     from game.config import (
+        DEFAULT_ASH_LIFESPAN,
         DEFAULT_DEAD_LIFESPAN,
         DEFAULT_FIRE_CHANCE,
         DEFAULT_LIFESPAN,
         DEFAULT_TURNS_PER_SECOND,
         FIRE_CHANCE_VALUES,
+        MAX_ASH_LIFESPAN,
         MAX_DEAD_LIFESPAN,
         MAX_LIFESPAN,
+        MIN_ASH_LIFESPAN,
         MIN_DEAD_LIFESPAN,
         MIN_LIFESPAN,
     )
@@ -278,6 +305,11 @@ def test_setup_defaults_match_config() -> None:
         MAX_DEAD_LIFESPAN,
     )
     assert abs(app.dead_lifespan_slider.value - DEFAULT_DEAD_LIFESPAN) < 1e-9
+    assert (app.ash_lifespan_slider.minimum, app.ash_lifespan_slider.maximum) == (
+        MIN_ASH_LIFESPAN,
+        MAX_ASH_LIFESPAN,
+    )
+    assert abs(app.ash_lifespan_slider.value - DEFAULT_ASH_LIFESPAN) < 1e-9
     # Every setup control stays inside the settings panel.
     for slider in app.setup_sliders:
         assert app.panel.contains(slider.rect), slider.label

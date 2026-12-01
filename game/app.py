@@ -8,16 +8,19 @@ import sys
 import pygame
 
 from .config import (
+    DEFAULT_ASH_LIFESPAN,
     DEFAULT_DEAD_LIFESPAN,
     DEFAULT_FIRE_CHANCE,
     DEFAULT_LIFESPAN,
     DEFAULT_TURNS_PER_SECOND,
     FIRE_CHANCE_VALUES,
     FPS,
+    MAX_ASH_LIFESPAN,
     MAX_DEAD_LIFESPAN,
     MAX_LIFESPAN,
     MAX_RADIUS,
     MAX_TURNS_PER_SECOND,
+    MIN_ASH_LIFESPAN,
     MIN_DEAD_LIFESPAN,
     MIN_LIFESPAN,
     MIN_TURNS_PER_SECOND,
@@ -38,13 +41,14 @@ MODE_RUNNING = "running"
 MODE_ENDED = "ended"
 
 RULES_TEXT = (
-    "Grass  ->  Tree   if 1+ neighbour is a tree",
+    "Grass  ->  Tree   if 2+ neighbours are trees",
     "Grass  ->  Fire   if 2+ neighbours are on fire",
     "Tree   ->  Dead   at the end of its lifespan",
     "Tree   ->  Fire   if 3+ neighbours are on fire",
     "Dead   ->  Fire   if 1+ neighbour is on fire",
     "Dead   ->  Grass  at the end of its lifespan",
-    "Fire   ->  Ash      Ash  ->  Grass",
+    "Fire   ->  Ash    at the end of its lifespan",
+    "Ash    ->  Grass  at the end of its lifespan",
     "Any tile may also catch fire spontaneously.",
 )
 
@@ -199,7 +203,7 @@ class App:
             on_change=self._on_tile_count_change,
         )
         self.tree_slider = Slider(
-            (x, 268, width, 44),
+            (x, 250, width, 44),
             "2.  Initial number of trees",
             self.fonts.small,
             minimum=1,
@@ -209,7 +213,7 @@ class App:
             formatter=lambda value: f"{int(value)} trees",
         )
         self.lifespan_slider = Slider(
-            (x, 364, width, 44),
+            (x, 328, width, 44),
             "3.  Tree lifespan",
             self.fonts.small,
             minimum=MIN_LIFESPAN,
@@ -219,7 +223,7 @@ class App:
             formatter=lambda value: f"{int(value)} turns",
         )
         self.dead_lifespan_slider = Slider(
-            (x, 460, width, 44),
+            (x, 406, width, 44),
             "4.  Dead tree lifespan",
             self.fonts.small,
             minimum=MIN_DEAD_LIFESPAN,
@@ -228,9 +232,19 @@ class App:
             integer=True,
             formatter=lambda value: f"{int(value)} turns",
         )
+        self.ash_lifespan_slider = Slider(
+            (x, 484, width, 44),
+            "5.  Ash lifespan",
+            self.fonts.small,
+            minimum=MIN_ASH_LIFESPAN,
+            maximum=MAX_ASH_LIFESPAN,
+            initial=DEFAULT_ASH_LIFESPAN,
+            integer=True,
+            formatter=lambda value: f"{int(value)} turns",
+        )
         self.fire_slider = Slider(
-            (x, 556, width, 44),
-            "5.  Fire chance (per tile, per turn)",
+            (x, 562, width, 44),
+            "6.  Fire chance (per tile, per turn)",
             self.fonts.small,
             values=FIRE_CHANCE_VALUES,
             initial=DEFAULT_FIRE_CHANCE,
@@ -241,6 +255,7 @@ class App:
             self.tree_slider,
             self.lifespan_slider,
             self.dead_lifespan_slider,
+            self.ash_lifespan_slider,
             self.fire_slider,
         )
         self.start_button = Button(
@@ -328,6 +343,7 @@ class App:
             lifespan=int(self.lifespan_slider.value),
             dead_lifespan=int(self.dead_lifespan_slider.value),
             fire_chance=float(self.fire_slider.value) / 100.0,
+            ash_lifespan=int(self.ash_lifespan_slider.value),
         )
         self.mode = MODE_RUNNING
         self.paused = False
@@ -543,6 +559,7 @@ class App:
                 None,
                 sim.lifespan,
                 sim.dead_lifespan,
+                sim.ash_lifespan,
             )
             self.grid_cache_key = key
         self.screen.blit(self.grid_cache, self.grid_area.topleft)
@@ -588,6 +605,8 @@ class App:
                 detail = f"   age {tile.age}/{sim.lifespan}"
             elif tile.state is TileState.DEAD_TREE:
                 detail = f"   decays in {max(0, sim.dead_lifespan - tile.age)} turns"
+            elif tile.state is TileState.ASH:
+                detail = f"   clears in {max(0, sim.ash_lifespan - tile.age)} turns"
             else:
                 detail = ""
             live = sum(1 for n in neighbours(self.hover_cell) if n in sim.tiles)
